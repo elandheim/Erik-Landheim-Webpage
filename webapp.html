@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Play a four-lane keyboard rhythm game to One Last Breath.">
+    <title>Rhythm Run</title>
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800" rel="stylesheet" type="text/css">
+    <link href="css/styles.css" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --page: #101515;
+            --panel: #1b2423;
+            --muted: #9eadaa;
+            --text: #f3f5ef;
+            --accent: #d3a762;
+            --lane-a: #ed6a5a;
+            --lane-s: #e9c46a;
+            --lane-d: #63c7a6;
+            --lane-f: #6da9e8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            background:
+                radial-gradient(ellipse at 50% -20%, #34413b 0, transparent 56%),
+                var(--page);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
+            line-height: 1.5;
+        }
+
+        a {
+            color: #e6c484;
+        }
+
+        a:hover,
+        a:focus-visible {
+            color: #fff0cf;
+        }
+
+        .page-header,
+        main,
+        .page-footer {
+            width: min(900px, calc(100% - 2rem));
+            margin-inline: auto;
+        }
+
+        .page-header {
+            padding: 1.25rem 0 0.5rem;
+        }
+
+        .intro {
+            padding: 2rem 0 1.2rem;
+            text-align: center;
+        }
+
+        .eyebrow {
+            margin: 0 0 0.35rem;
+            color: var(--accent);
+            font-size: 0.76rem;
+            font-weight: 800;
+            letter-spacing: 0.17em;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        p {
+            margin-top: 0;
+        }
+
+        h1 {
+            margin-bottom: 0.45rem;
+            font-size: clamp(2.1rem, 7vw, 3.6rem);
+            letter-spacing: -0.045em;
+            line-height: 1.05;
+        }
+
+        .intro-copy {
+            max-width: 620px;
+            margin: 0 auto;
+            color: var(--muted);
+        }
+
+        .game-panel {
+            padding: clamp(1rem, 4vw, 1.6rem);
+            border: 1px solid #35403c;
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(35, 46, 42, 0.96), rgba(22, 29, 28, 0.98));
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+        }
+
+        .hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat {
+            padding: 0.65rem 0.8rem;
+            border: 1px solid #38433f;
+            border-radius: 10px;
+            background: rgba(8, 12, 12, 0.35);
+        }
+
+        .stat-label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 1.3rem;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+        }
+
+        .board {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            height: clamp(300px, 52vh, 430px);
+            overflow: hidden;
+            border: 1px solid #56605b;
+            border-radius: 12px;
+            background: #101615;
+            isolation: isolate;
+        }
+
+        .lane {
+            position: relative;
+            overflow: hidden;
+            border-right: 1px solid rgba(226, 235, 228, 0.13);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.055));
+        }
+
+        .lane:last-of-type {
+            border-right: 0;
+        }
+
+        .lane-label {
+            position: absolute;
+            z-index: 4;
+            top: 0.65rem;
+            left: 0;
+            width: 100%;
+            color: var(--muted);
+            font-size: 0.7rem;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .note {
+            position: absolute;
+            z-index: 2;
+            left: 14%;
+            width: 72%;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.76);
+            border-radius: 7px;
+            box-shadow: 0 0 18px currentColor;
+            transform: translateY(-50%);
+        }
+
+        .lane:nth-child(1) .note,
+        .lane-key[data-lane="0"] {
+            background-color: var(--lane-a);
+            color: var(--lane-a);
+        }
+
+        .lane:nth-child(2) .note,
+        .lane-key[data-lane="1"] {
+            background-color: var(--lane-s);
+            color: var(--lane-s);
+        }
+
+        .lane:nth-child(3) .note,
+        .lane-key[data-lane="2"] {
+            background-color: var(--lane-d);
+            color: var(--lane-d);
+        }
+
+        .lane:nth-child(4) .note,
+        .lane-key[data-lane="3"] {
+            background-color: var(--lane-f);
+            color: var(--lane-f);
+        }
+
+        .hit-line {
+            position: absolute;
+            z-index: 1;
+            top: 80%;
+            right: 0;
+            left: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.84);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.65);
+            pointer-events: none;
+        }
+
+        .lane-key {
+            position: absolute;
+            z-index: 3;
+            top: 80%;
+            left: 12.5%;
+            display: grid;
+            width: clamp(34px, 8vw, 44px);
+            aspect-ratio: 1;
+            place-items: center;
+            border: 2px solid rgba(255, 255, 255, 0.62);
+            border-radius: 50%;
+            color: #111;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 900;
+            transform: translate(-50%, -50%);
+            transition: filter 100ms ease, transform 100ms ease, box-shadow 100ms ease;
+        }
+
+        .lane-key[data-lane="1"] {
+            left: 37.5%;
+        }
+
+        .lane-key[data-lane="2"] {
+            left: 62.5%;
+        }
+
+        .lane-key[data-lane="3"] {
+            left: 87.5%;
+        }
+
+        .lane-key:hover,
+        .lane-key:focus-visible {
+            filter: brightness(1.15);
+        }
+
+        .lane-key.is-pressed {
+            box-shadow: 0 0 24px currentColor;
+            filter: brightness(1.3);
+            transform: translate(-50%, -50%) scale(0.92);
+        }
+
+        .note.was-hit {
+            opacity: 0;
+            transform: translateY(-50%) scale(1.3);
+            transition: opacity 130ms ease, transform 130ms ease;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            padding: 1rem 0 0.55rem;
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .control-button {
+            min-height: 42px;
+            padding: 0.55rem 1rem;
+            border: 1px solid #53615a;
+            border-radius: 9px;
+            background: #26332e;
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 750;
+        }
+
+        .control-button.primary {
+            border-color: #e0b96e;
+            background: var(--accent);
+            color: #19160f;
+        }
+
+        .control-button:hover:not(:disabled) {
+            filter: brightness(1.12);
+        }
+
+        .control-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .volume-control input {
+            width: 90px;
+            accent-color: var(--accent);
+        }
+
+        .difficulty-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .difficulty-control select {
+            min-height: 42px;
+            padding: 0.45rem 0.65rem;
+            border: 1px solid #53615a;
+            border-radius: 9px;
+            background: #26332e;
+            color: var(--text);
+            font: inherit;
+        }
+
+        .difficulty-control select:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .difficulty-description {
+            margin: 0.35rem 0 0;
+            color: var(--muted);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        .game-message {
+            min-height: 1.6em;
+            margin: 0.25rem 0 0;
+            color: #f0d7a4;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .progress-row {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.8rem;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        progress {
+            width: 100%;
+            height: 8px;
+            overflow: hidden;
+            border: 0;
+            border-radius: 99px;
+            background: #101615;
+            accent-color: var(--accent);
+        }
+
+        progress::-webkit-progress-bar {
+            border-radius: 99px;
+            background: #101615;
+        }
+
+        progress::-webkit-progress-value {
+            border-radius: 99px;
+            background: var(--accent);
+        }
+
+        .scoreboard {
+            margin-top: 1.25rem;
+            padding: clamp(1rem, 4vw, 1.5rem);
+            border: 1px solid #35403c;
+            border-radius: 14px;
+            background: rgba(27, 36, 35, 0.88);
+        }
+
+        .scoreboard-header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .scoreboard-header h2 {
+            margin: 0;
+            font-size: 1.35rem;
+        }
+
+        .scoreboard-header .eyebrow {
+            margin-bottom: 0.2rem;
+        }
+
+        .scoreboard-status {
+            margin: 0 0 0.15rem;
+            color: var(--muted);
+            font-size: 0.8rem;
+            text-align: right;
+        }
+
+        .score-table-wrap {
+            overflow-x: auto;
+        }
+
+        .score-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .score-table th,
+        .score-table td {
+            padding: 0.65rem 0.75rem;
+            border-bottom: 1px solid #35403c;
+        }
+
+        .score-table th {
+            color: var(--muted);
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .score-table td:nth-child(2) {
+            color: #f0d7a4;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+        }
+
+        .score-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .score-table .empty-scores {
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .instructions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            padding: 1.25rem 0 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .instructions h2 {
+            margin-bottom: 0.35rem;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .instructions p {
+            margin-bottom: 0;
+        }
+
+        kbd {
+            display: inline-block;
+            min-width: 1.6em;
+            padding: 0.12em 0.32em;
+            border: 1px solid #78847e;
+            border-bottom-width: 3px;
+            border-radius: 5px;
+            background: #28332e;
+            color: #fff;
+            font: inherit;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .page-footer {
+            padding: 1.4rem 0 2rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        @media (max-width: 560px) {
+            .page-header,
+            main,
+            .page-footer {
+                width: min(100% - 1rem, 900px);
+            }
+
+            .intro {
+                padding-top: 1.4rem;
+            }
+
+            .game-panel {
+                padding: 0.75rem;
+                border-radius: 13px;
+            }
+
+            .hud {
+                gap: 0.4rem;
+            }
+
+            .stat {
+                padding: 0.55rem 0.45rem;
+            }
+
+            .stat-value {
+                font-size: 1.1rem;
+            }
+
+            .board {
+                height: 350px;
+            }
+
+            .scoreboard-header {
+                align-items: start;
+                flex-direction: column;
+                gap: 0.35rem;
+            }
+
+            .scoreboard-status {
+                text-align: left;
+            }
+
+            .score-table th,
+            .score-table td {
+                padding: 0.55rem 0.4rem;
+            }
+
+            .instructions {
+                grid-template-columns: 1fr;
+                gap: 0.8rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="page-header">
+        <nav class="navbar navbar-expand-lg navbar-light" id="mainNav">
+            <div class="container px-4 px-lg-5">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
+                    Menu
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarResponsive">
+                    <ul class="navbar-nav ms-auto py-4 py-lg-0">
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="index.html">Resume</a></li>
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="fromscratch.html">Sick Bands</a></li>
+                        <li class="nav-item"><a class="nav-link px-lg-3 py-3 py-lg-4" href="webapp.html">Rhythm Run</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+        <div class="intro">
+            <h1>One Last Breath: Rhythm Run</h1>
+            <p class="intro-copy">Hit the notes as they reach the line. Start the track, then play along with <strong>A</strong>, <strong>S</strong>, <strong>D</strong>, and <strong>F</strong>.</p>
+        </div>
+    </header>
+
+    <main>
+        <section class="game-panel" aria-label="One Last Breath rhythm game">
+            <div class="hud" aria-label="Game stats">
+                <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">0</span></div>
+                <div class="stat"><span class="stat-label">Streak</span><span class="stat-value" id="streak">0</span></div>
+                <div class="stat"><span class="stat-label">Accuracy</span><span class="stat-value" id="accuracy">--</span></div>
+            </div>
+
+            <div class="board" id="board" aria-label="Four-lane note board">
+                <div class="lane" data-lane="0"><span class="lane-label">Lane 1</span></div>
+                <div class="lane" data-lane="1"><span class="lane-label">Lane 2</span></div>
+                <div class="lane" data-lane="2"><span class="lane-label">Lane 3</span></div>
+                <div class="lane" data-lane="3"><span class="lane-label">Lane 4</span></div>
+                <div class="hit-line" aria-hidden="true"></div>
+                <button class="lane-key" type="button" data-lane="0" aria-label="Hit lane A">A</button>
+                <button class="lane-key" type="button" data-lane="1" aria-label="Hit lane S">S</button>
+                <button class="lane-key" type="button" data-lane="2" aria-label="Hit lane D">D</button>
+                <button class="lane-key" type="button" data-lane="3" aria-label="Hit lane F">F</button>
+            </div>
+
+            <div class="controls">
+                <button class="control-button primary" id="start-button" type="button" disabled>Loading track...</button>
+                <button class="control-button" id="pause-button" type="button" disabled>Pause</button>
+                <button class="control-button" id="restart-button" type="button" disabled>Restart</button>
+                <label class="difficulty-control" for="difficulty">Difficulty
+                    <select id="difficulty" aria-describedby="difficulty-description" disabled>
+                        <option value="1">Level 1</option>
+                        <option value="2">Level 2</option>
+                        <option value="3">Level 3</option>
+                    </select>
+                </label>
+                <label class="volume-control" for="volume">Volume
+                    <input id="volume" type="range" min="0" max="1" step="0.05" value="0.75">
+                </label>
+            </div>
+
+            <p class="difficulty-description" id="difficulty-description">Level 1: steady single notes.</p>
+            <p class="game-message" id="message" role="status" aria-live="polite">Loading One Last Breath...</p>
+            <div class="progress-row">
+                <span id="current-time">0:00</span>
+                <progress id="song-progress" value="0" max="100" aria-label="Song progress"></progress>
+                <span id="duration">0:00</span>
+            </div>
+        </section>
+
+        <section class="scoreboard" aria-labelledby="scoreboard-heading">
+            <div class="scoreboard-header">
+                <div>
+                    <p class="eyebrow">Local leaderboard</p>
+                    <h2 id="scoreboard-heading">High Scores</h2>
+                </div>
+                <p class="scoreboard-status" id="high-score-status" role="status" aria-live="polite">Top five scores are saved in this browser.</p>
+            </div>
+            <div class="score-table-wrap">
+                <table class="score-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Rank</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Accuracy</th>
+                            <th scope="col">Difficulty</th>
+                            <th scope="col">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="high-score-list">
+                        <tr><td class="empty-scores" colspan="5">No completed runs yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="instructions" aria-label="How to play">
+        </section>
+    </main>
+
+    <footer class="page-footer">
+        <p>Track: One Last Breath by Creed</p>
+    </footer>
+
+    <audio id="song" src="assets/OneLastBreath.mp3" preload="metadata"></audio>
+
+    <script>
+        const song = document.getElementById("song");
+        const startButton = document.getElementById("start-button");
+        const pauseButton = document.getElementById("pause-button");
+        const restartButton = document.getElementById("restart-button");
+        const difficultySelect = document.getElementById("difficulty");
+        const difficultyDescription = document.getElementById("difficulty-description");
+        const message = document.getElementById("message");
+        const scoreOutput = document.getElementById("score");
+        const streakOutput = document.getElementById("streak");
+        const accuracyOutput = document.getElementById("accuracy");
+        const progressOutput = document.getElementById("song-progress");
+        const currentTimeOutput = document.getElementById("current-time");
+        const durationOutput = document.getElementById("duration");
+        const highScoreList = document.getElementById("high-score-list");
+        const highScoreStatus = document.getElementById("high-score-status");
+        const lanes = Array.from(document.querySelectorAll(".lane"));
+        const laneKeys = Array.from(document.querySelectorAll(".lane-key"));
+        const keyToLane = { a: 0, s: 1, d: 2, f: 3 };
+        const lanePattern = [0, 1, 2, 3, 2, 1, 0, 1, 3, 2, 1, 0, 2, 3, 1, 0];
+        const highScoreStorageKey = "rhythmRunHighScores";
+        const beatDuration = 60 / 96;
+        const difficultySettings = {
+            1: { interval: beatDuration, description: "Level 1: steady single notes." },
+            2: { interval: 0.48, description: "Level 2: faster notes with a double-note chord every 4 beats." },
+            3: { interval: 0.36, description: "Level 3: rapid notes, frequent chords, and occasional three-note chords." }
+        };
+        const travelDuration = 2.1;
+        const hitWindow = 0.18;
+
+        let notes = [];
+        let score = 0;
+        let streak = 0;
+        let successfulHits = 0;
+        let missedNotes = 0;
+        let gameState = "loading";
+        let frameRequest = 0;
+        let missMuteTimeout = 0;
+        let ready = false;
+        let highScores = [];
+
+        function formatTime(seconds) {
+            if (!Number.isFinite(seconds)) return "0:00";
+            const wholeSeconds = Math.floor(seconds);
+            return `${Math.floor(wholeSeconds / 60)}:${String(wholeSeconds % 60).padStart(2, "0")}`;
+        }
+
+        function updateHud() {
+            scoreOutput.textContent = score.toLocaleString();
+            streakOutput.textContent = String(streak);
+            const accuracy = getAccuracy();
+            accuracyOutput.textContent = accuracy === null ? "--" : `${accuracy}%`;
+        }
+
+        function getAccuracy() {
+            const attempts = successfulHits + missedNotes;
+            return attempts ? Math.round(successfulHits / attempts * 100) : null;
+        }
+
+        function renderHighScores() {
+            highScoreList.replaceChildren();
+
+            if (highScores.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.className = "empty-scores";
+                cell.colSpan = 5;
+                cell.textContent = "No completed runs yet.";
+                row.appendChild(cell);
+                highScoreList.appendChild(row);
+                return;
+            }
+
+            highScores.forEach((entry, index) => {
+                const row = document.createElement("tr");
+                const values = [
+                    String(index + 1),
+                    entry.score.toLocaleString(),
+                    Number.isInteger(entry.accuracy) ? `${entry.accuracy}%` : "--",
+                    `Level ${entry.level}`,
+                    new Date(entry.date).toLocaleDateString()
+                ];
+
+                values.forEach((value) => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+                highScoreList.appendChild(row);
+            });
+        }
+
+        function loadHighScores() {
+            try {
+                const savedScores = window.localStorage.getItem(highScoreStorageKey);
+                if (savedScores) {
+                    const parsedScores = JSON.parse(savedScores);
+                    if (!Array.isArray(parsedScores)) {
+                        throw new TypeError("Saved high scores must be a list.");
+                    }
+
+                    highScores = parsedScores
+                        .filter((entry) =>
+                            entry &&
+                            Number.isFinite(entry.score) &&
+                            Number.isInteger(entry.level) &&
+                            [1, 2, 3].includes(entry.level) &&
+                            (entry.accuracy === undefined || entry.accuracy === null || (Number.isInteger(entry.accuracy) && entry.accuracy >= 0 && entry.accuracy <= 100)) &&
+                            typeof entry.date === "string" &&
+                            Number.isFinite(Date.parse(entry.date))
+                        )
+                        .sort((a, b) => b.score - a.score)
+                        .slice(0, 5);
+                }
+            } catch (error) {
+                highScores = [];
+                highScoreStatus.textContent = "Saved scores could not be loaded from this browser.";
+                console.error("Could not load high scores:", error);
+            }
+
+            renderHighScores();
+        }
+
+        function recordHighScore() {
+            highScores.push({
+                score,
+                accuracy: getAccuracy(),
+                level: Number(difficultySelect.value),
+                date: new Date().toISOString()
+            });
+            highScores.sort((a, b) => b.score - a.score);
+            highScores = highScores.slice(0, 5);
+
+            try {
+                window.localStorage.setItem(highScoreStorageKey, JSON.stringify(highScores));
+                highScoreStatus.textContent = "Top five scores are saved in this browser.";
+            } catch (error) {
+                highScoreStatus.textContent = "Score recorded for this session, but browser storage is unavailable.";
+                console.error("Could not save high scores:", error);
+            }
+
+            renderHighScores();
+        }
+
+        function buildChart() {
+            lanes.forEach((lane) => lane.querySelectorAll(".note").forEach((note) => note.remove()));
+            notes = [];
+            if (!Number.isFinite(song.duration) || song.duration <= 0) return;
+
+            const level = Number(difficultySelect.value);
+            const settings = difficultySettings[level];
+            let firstTargetTime = 3.8;
+            if (gameState === "playing" || gameState === "paused") {
+                firstTargetTime = Math.max(firstTargetTime, song.currentTime + settings.interval);
+            }
+
+            for (let beat = 0, targetTime = firstTargetTime; targetTime < song.duration; beat += 1, targetTime += settings.interval) {
+                const baseLane = lanePattern[beat % lanePattern.length];
+                let beatLanes = [baseLane];
+                if (level === 2 && beat % 4 === 3) {
+                    beatLanes.push((baseLane + 2) % 4);
+                } else if (level === 3 && beat % 8 === 7) {
+                    beatLanes = [baseLane, (baseLane + 1) % 4, (baseLane + 3) % 4];
+                } else if (level === 3 && beat % 4 === 3) {
+                    beatLanes.push((baseLane + 2) % 4);
+                }
+
+                beatLanes.forEach((laneIndex) => {
+                    const element = document.createElement("span");
+                    element.className = "note";
+                    element.hidden = true;
+                    element.setAttribute("aria-hidden", "true");
+                    lanes[laneIndex].appendChild(element);
+                    notes.push({ lane: laneIndex, targetTime, element, judged: false });
+                });
+            }
+        }
+
+        function updateControls() {
+            startButton.disabled = !ready || gameState === "playing";
+            startButton.textContent = gameState === "paused" ? "Resume" : "Start Game";
+            pauseButton.disabled = gameState !== "playing";
+            restartButton.disabled = !ready;
+            difficultySelect.disabled = !ready;
+        }
+
+        function muteTrackAfterMiss() {
+            window.clearTimeout(missMuteTimeout);
+            song.muted = true;
+            missMuteTimeout = window.setTimeout(() => {
+                song.muted = false;
+                missMuteTimeout = 0;
+            }, 500);
+        }
+
+        function resetGame() {
+            cancelAnimationFrame(frameRequest);
+            window.clearTimeout(missMuteTimeout);
+            missMuteTimeout = 0;
+            song.muted = false;
+            song.pause();
+            song.currentTime = 0;
+            score = 0;
+            streak = 0;
+            successfulHits = 0;
+            missedNotes = 0;
+            notes.forEach((note) => {
+                note.judged = false;
+                note.element.hidden = true;
+                note.element.classList.remove("was-hit");
+            });
+            gameState = "idle";
+            progressOutput.value = 0;
+            currentTimeOutput.textContent = "0:00";
+            updateHud();
+            updateControls();
+            message.textContent = "Ready when you are. Hit Start Game to play.";
+        }
+
+        async function startGame() {
+            if (!ready || gameState === "playing") return;
+            if (gameState === "idle" || gameState === "finished") resetGame();
+
+            try {
+                await song.play();
+                gameState = "playing";
+                message.textContent = "Play along!";
+                updateControls();
+                frameRequest = requestAnimationFrame(updateGame);
+            } catch (error) {
+                gameState = "idle";
+                updateControls();
+                message.textContent = "The track could not be played. Check that assets/OneLastBreath.mp3 is available and try again.";
+                console.error("Audio playback failed:", error);
+            }
+        }
+
+        function pauseGame() {
+            if (gameState !== "playing") return;
+            song.pause();
+            cancelAnimationFrame(frameRequest);
+            gameState = "paused";
+            message.textContent = "Paused. Resume when you are ready.";
+            updateControls();
+        }
+
+        function flashLane(laneIndex) {
+            const button = laneKeys[laneIndex];
+            button.classList.add("is-pressed");
+            window.setTimeout(() => button.classList.remove("is-pressed"), 120);
+        }
+
+        function hitLane(laneIndex) {
+            if (gameState !== "playing") return;
+            flashLane(laneIndex);
+            const now = song.currentTime;
+            const note = notes.find((item) =>
+                !item.judged && item.lane === laneIndex && Math.abs(item.targetTime - now) <= hitWindow
+            );
+
+            if (!note) {
+                message.textContent = `Lane ${"ASDF"[laneIndex]} — keep the beat.`;
+                return;
+            }
+
+            note.judged = true;
+            note.element.classList.add("was-hit");
+            window.setTimeout(() => { note.element.hidden = true; }, 140);
+            const difference = Math.abs(note.targetTime - now);
+            const points = difference <= 0.08 ? 100 : 60;
+            score += points + Math.min(streak, 20) * 5;
+            streak += 1;
+            successfulHits += 1;
+            message.textContent = difference <= 0.08 ? "Perfect!" : "Good!";
+            updateHud();
+        }
+
+        function updateGame() {
+            if (gameState !== "playing") return;
+            const now = song.currentTime;
+
+            for (const note of notes) {
+                if (note.judged) continue;
+                const timeUntilHit = note.targetTime - now;
+
+                if (timeUntilHit < -hitWindow) {
+                    note.judged = true;
+                    note.element.hidden = true;
+                    muteTrackAfterMiss();
+                    streak = 0;
+                    missedNotes += 1;
+                    message.textContent = "Missed note — audio muted briefly.";
+                    updateHud();
+                    break;
+                }
+
+                if (timeUntilHit <= travelDuration) {
+                    note.element.hidden = false;
+                    const position = (1 - timeUntilHit / travelDuration) * 80;
+                    note.element.style.top = `${position}%`;
+                }
+            }
+
+            const currentTime = song.currentTime;
+            if (Number.isFinite(song.duration) && song.duration > 0) {
+                progressOutput.value = currentTime / song.duration * 100;
+                durationOutput.textContent = formatTime(song.duration);
+            }
+            currentTimeOutput.textContent = formatTime(currentTime);
+            frameRequest = requestAnimationFrame(updateGame);
+        }
+
+        function finishGame() {
+            if (gameState === "finished") return;
+            cancelAnimationFrame(frameRequest);
+            gameState = "finished";
+            progressOutput.value = 100;
+            message.textContent = `Track complete! Final score: ${score.toLocaleString()}.`;
+            recordHighScore();
+            updateControls();
+        }
+
+        function onTrackReady() {
+            if (ready) return;
+            ready = true;
+            buildChart();
+            durationOutput.textContent = formatTime(song.duration);
+            gameState = "idle";
+            updateControls();
+            message.textContent = "Track ready. Press Start Game to begin.";
+        }
+
+        startButton.addEventListener("click", startGame);
+        pauseButton.addEventListener("click", pauseGame);
+        restartButton.addEventListener("click", () => {
+            resetGame();
+            startGame();
+        });
+        difficultySelect.addEventListener("change", () => {
+            const settings = difficultySettings[Number(difficultySelect.value)];
+            difficultyDescription.textContent = settings.description;
+            if (gameState === "finished") resetGame();
+            buildChart();
+        });
+        laneKeys.forEach((button) => {
+            button.addEventListener("click", () => hitLane(Number(button.dataset.lane)));
+        });
+        document.getElementById("volume").addEventListener("input", (event) => {
+            song.volume = Number(event.target.value);
+        });
+        document.addEventListener("keydown", (event) => {
+            const laneIndex = keyToLane[event.key.toLowerCase()];
+            if (laneIndex === undefined || event.repeat) return;
+            if (gameState === "playing") {
+                event.preventDefault();
+                hitLane(laneIndex);
+            }
+        });
+        song.addEventListener("loadedmetadata", onTrackReady, { once: true });
+        song.addEventListener("ended", finishGame);
+        song.addEventListener("error", () => {
+            gameState = "error";
+            startButton.disabled = true;
+            restartButton.disabled = true;
+            message.textContent = "Could not load assets/OneLastBreath.mp3. Check that the track is in the assets folder.";
+        });
+
+        loadHighScores();
+        if (song.readyState >= 1) onTrackReady();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
